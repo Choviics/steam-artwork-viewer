@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Steam Artwork Viewer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "icons": {
@@ -9,7 +9,9 @@
     "48": "icons/artwork-48.png",
     "128": "icons/artwork-128.png"
   },
+  "action": { "default_popup": "popup.html" },
   "background": { "service_worker": "steam-handoff.js" },
+  "permissions": ["storage"],
   "host_permissions": ["https://*.steamusercontent.com/*", "https://steamuserimages-a.akamaihd.net/*"],
   "content_scripts": [{
     "matches": ["https://steamcommunity.com/id/*", "https://steamcommunity.com/profiles/*", "https://steamcommunity.com/my/edit/showcases*", "https://steamcommunity.com/sharedfiles/filedetails*"],
@@ -17,7 +19,8 @@
     "css": ["viewer.css"]
   }, {
     "matches": ["https://steamcommunity.com/sharedfiles/edititem/767/3/*"],
-    "js": ["constants.js", "i18n.js", "utils.js", "steam-upload-form.js"]
+    "js": ["constants.js", "i18n.js", "utils.js", "steam-upload-form.js"],
+    "css": ["viewer.css"]
   }, {
     "matches": ["https://steamcommunity.com/id/*/edit/showcases*", "https://steamcommunity.com/profiles/*/edit/showcases*", "https://steamcommunity.com/my/edit/showcases*"],
     "js": ["steam-showcase-picker.js"],

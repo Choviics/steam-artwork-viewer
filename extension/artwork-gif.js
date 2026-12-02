@@ -1,86 +1,144 @@
 const splitArtworkGif = (() => {
+  const maxCodes = 4096;
+  // LZW dictionary keyed by prefix code and color. A generation stamp marks live entries,
+  // so clearing the table does not touch its 1M slots. Allocated on first use.
+  let dictionaryCodes;
+  let dictionaryStamps;
+  let generation = 0;
+
   function encoder(width, height) {
-    const bytes = [];
-    const word = value => bytes.push(value & 255, value >> 8);
-    bytes.push(71, 73, 70, 56, 57, 97); // GIF89a
+    let bytes = new Uint8Array(1 << 16);
+    let length = 0;
+    function reserve(extra) {
+      if (length + extra <= bytes.length) return;
+      let size = bytes.length * 2;
+      while (size < length + extra) size *= 2;
+      const grown = new Uint8Array(size);
+      grown.set(bytes.subarray(0, length));
+      bytes = grown;
+    }
+    function write(values) {
+      reserve(values.length);
+      for (const value of values) bytes[length++] = value;
+    }
+    const word = value => write([value & 255, (value >> 8) & 255]);
+
+    write([71, 73, 70, 56, 57, 97]); // GIF89a
     word(width);
     word(height);
-    bytes.push(0xf7, 255, 0);
+    write([0xf7, 255, 0]);
     // Use a shared RGB 3:3:2 palette and reserve the last entry for transparency.
     for (let color = 0; color < 256; color++) {
-      bytes.push(Math.round((color >> 5) * 255 / 7),
-        Math.round(((color >> 2) & 7) * 255 / 7), color === 254 ? 255 : (color & 3) * 85);
+      write([Math.round((color >> 5) * 255 / 7),
+        Math.round(((color >> 2) & 7) * 255 / 7), color === 254 ? 255 : (color & 3) * 85]);
     }
-    bytes.push(0x21, 0xff, 11, ...Array.from("NETSCAPE2.0", letter => letter.charCodeAt(0)),
-      3, 1, 0, 0, 0);
+    write([0x21, 0xff, 11, ...Array.from("NETSCAPE2.0", letter => letter.charCodeAt(0)), 3, 1, 0, 0, 0]);
 
-    function frame(rgba, delay) {
-      bytes.push(0x21, 0xf9, 4, 9);
+    // Encodes the width × height region at column `left` of an RGBA buffer `stride` pixels wide.
+    function frame(rgba, stride, left, delay) {
+      write([0x21, 0xf9, 4, 9]);
       word(Math.min(65535, Math.max(0, Math.round(delay / 10000))));
-      bytes.push(255, 0, 0x2c, 0, 0, 0, 0);
+      write([255, 0, 0x2c, 0, 0, 0, 0]);
       word(width);
       word(height);
-      bytes.push(0, 8);
+      write([0, 8]);
 
-      const dictionary = new Map();
+      // Worst case is one 12-bit code per pixel plus clear codes and sub-block headers.
+      reserve(Math.ceil(width * height * 1.6) + 64);
+      dictionaryCodes ??= new Uint16Array(maxCodes * 256);
+      dictionaryStamps ??= new Int32Array(maxCodes * 256);
+      const codes = dictionaryCodes;
+      const stamps = dictionaryStamps;
+      const clearCode = 256;
+      let live = ++generation;
+      let codeSize = 9;
       let nextCode = 258;
       let pending = 0;
       let bits = 0;
-      let block = [];
+      let blockStart = length++;
+      let blockLength = 0;
+      function writeByte(value) {
+        bytes[length++] = value;
+        if (++blockLength === 255) {
+          bytes[blockStart] = 255;
+          blockStart = length++;
+          blockLength = 0;
+        }
+      }
       function writeCode(code) {
         pending |= code << bits;
-        bits += 9;
+        bits += codeSize;
         while (bits >= 8) {
-          block.push(pending & 255);
-          pending >>= 8;
+          writeByte(pending & 255);
+          pending >>>= 8;
           bits -= 8;
-          if (block.length === 255) {
-            bytes.push(255, ...block);
-            block = [];
-          }
         }
       }
-      function index(offset) {
+      function colorAt(offset) {
         if (rgba[offset + 3] < 128) return 255;
-        const color = (rgba[offset] & 224) | ((rgba[offset + 1] & 224) >> 3) | (rgba[offset + 2] >> 6);
-        return Math.min(color, 254);
+        return Math.min((rgba[offset] & 224) | ((rgba[offset + 1] & 224) >> 3) | (rgba[offset + 2] >> 6), 254);
       }
 
-      // Clear the dictionary before it needs a tenth bit per code.
-      writeCode(256);
-      let prefix = index(0);
-      for (let offset = 4; offset < rgba.length; offset += 4) {
-        const color = index(offset);
-        const key = prefix * 256 + color;
-        const match = dictionary.get(key);
-        if (match !== undefined) {
-          prefix = match;
-          continue;
+      writeCode(clearCode);
+      let prefix = -1;
+      for (let y = 0; y < height; y++) {
+        const rowEnd = ((y * stride) + left + width) * 4;
+        for (let offset = ((y * stride) + left) * 4; offset < rowEnd; offset += 4) {
+          const color = colorAt(offset);
+          if (prefix < 0) {
+            prefix = color;
+            continue;
+          }
+          const key = (prefix << 8) | color;
+          if (stamps[key] === live) {
+            prefix = codes[key];
+            continue;
+          }
+          writeCode(prefix);
+          if (nextCode === maxCodes) {
+            writeCode(clearCode);
+            live = ++generation;
+            codeSize = 9;
+            nextCode = 258;
+          } else {
+            // The decoder adds each entry one code later, so widen before the code that needs it.
+            if (nextCode >= 1 << codeSize) codeSize++;
+            stamps[key] = live;
+            codes[key] = nextCode++;
+          }
+          prefix = color;
         }
-        writeCode(prefix);
-        if (nextCode === 511) {
-          writeCode(256);
-          dictionary.clear();
-          nextCode = 258;
-        } else {
-          dictionary.set(key, nextCode++);
-        }
-        prefix = color;
       }
       writeCode(prefix);
       writeCode(257);
-      if (bits) block.push(pending & 255);
-      if (block.length) bytes.push(block.length, ...block);
-      bytes.push(0);
+      if (bits) writeByte(pending & 255);
+      if (blockLength) {
+        bytes[blockStart] = blockLength;
+        bytes[length++] = 0;
+      } else {
+        bytes[blockStart] = 0;
+      }
     }
 
     return {
       frame,
       finish() {
-        bytes.push(0x3b);
-        return new Blob([Uint8Array.from(bytes)], { type: artworkFormats.gif });
+        write([0x3b]);
+        return new Blob([bytes.subarray(0, length)], { type: artworkFormats.gif });
       }
     };
+  }
+
+  // A message task keeps running in background tabs, where Chrome slows timers to once a second.
+  function nextTask() {
+    return new Promise(resolve => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => {
+        channel.port1.close();
+        resolve();
+      };
+      channel.port2.postMessage(null);
+    });
   }
 
   return async function (file, signal, onProgress) {
@@ -100,34 +158,30 @@ const splitArtworkGif = (() => {
       first.close();
       if (height > 65535) throw new Error(artworkText("gifTooTall", { width }));
       const canvas = document.createElement("canvas");
-      canvas.width = width + artworkGap;
+      canvas.width = width;
       canvas.height = height;
       const context = canvas.getContext("2d", { willReadFrequently: true });
       if (!context) throw new Error(artworkText("gifCanvasFailed"));
       const left = encoder(leftWidth, height);
       const right = encoder(rightWidth, height);
-      const preview = encoder(canvas.width, height);
       for (let frameIndex = 0; frameIndex < count; frameIndex++) {
         signal.throwIfAborted();
         const { image } = await decoder.decode({ frameIndex });
         try {
-          context.clearRect(0, 0, canvas.width, height);
+          context.clearRect(0, 0, width, height);
           context.drawImage(image, 0, 0, width, height);
-          left.frame(context.getImageData(0, 0, leftWidth, height).data, image.duration);
-          const rightPixels = context.getImageData(leftWidth, 0, rightWidth, height);
-          right.frame(rightPixels.data, image.duration);
-          context.clearRect(leftWidth, 0, artworkGap, height);
-          context.putImageData(rightPixels, leftWidth + artworkGap, 0);
-          preview.frame(context.getImageData(0, 0, canvas.width, height).data, image.duration);
+          const pixels = context.getImageData(0, 0, width, height).data;
+          left.frame(pixels, width, 0, image.duration);
+          right.frame(pixels, width, leftWidth, image.duration);
         } finally {
           image.close();
         }
         onProgress(frameIndex + 1, count);
         // Let the browser repaint and handle cancellation between frames.
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await nextTask();
       }
       signal.throwIfAborted();
-      return { pieces: [left.finish(), right.finish()], preview: preview.finish() };
+      return { pieces: [left.finish(), right.finish()] };
     } finally {
       if (!signal.aborted) decoder.close();
       signal.removeEventListener("abort", abort);

@@ -13,14 +13,7 @@ async function splitArtwork(file, signal, onProgress) {
     const scaled = drawArtworkCanvas(width, height, context => context.drawImage(image, 0, 0, width, height));
     const left = drawArtworkCanvas(artworkLeftWidth, height, context => context.drawImage(scaled, 0, 0));
     const right = drawArtworkCanvas(artworkRightWidth, height, context => context.drawImage(scaled, -artworkLeftWidth, 0));
-    const preview = drawArtworkCanvas(width + artworkGap, height, context => {
-      context.drawImage(left, 0, 0);
-      context.drawImage(right, artworkLeftWidth + artworkGap, 0);
-    });
-    const [leftFile, rightFile, previewFile] = await Promise.all([
-      encodeArtworkCanvas(left, type), encodeArtworkCanvas(right, type), encodeArtworkCanvas(preview, artworkFormats.png)
-    ]);
-    return { pieces: [leftFile, rightFile], preview: previewFile };
+    return { pieces: await Promise.all([encodeArtworkCanvas(left, type), encodeArtworkCanvas(right, type)]) };
   } finally {
     image.close();
   }

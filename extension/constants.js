@@ -22,6 +22,7 @@ const artworkShowcasePick = "sav:pick-showcase-artwork";
 const artworkPreviewDelay = 300;
 const artworkRateLimitFallback = 60000;
 const steamArtworkRequestTimeout = 15000;
+const artworkGifCacheSize = 6;
 const artworkFormats = Object.freeze({ gif: "image/gif", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg" });
 const artworkInputFormats = [...new Set(Object.values(artworkFormats)), ...Object.keys(artworkFormats).map(extension => "." + extension)].join(",");
 

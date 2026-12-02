@@ -6,13 +6,9 @@
   const area = document.createElement("section");
   area.className = "sav-showcase-transfer";
   const picker = document.createElement("select");
-  localizeArtworkNode(picker, "destination", {}, "aria-label");
-  const apply = document.createElement("button");
-  apply.type = "button";
-  localizeArtworkNode(apply, "placePieces");
-  const status = document.createElement("p");
-  status.setAttribute("role", "status");
-  area.append(picker, apply, makeArtworkLanguagePicker(), status);
+  const apply = makeArtworkButton("placePieces", "primary");
+  const status = makeArtworkStatus();
+  area.append(makeArtworkField("destination", picker), apply, makeArtworkLanguagePicker(), status);
   const editor = document.querySelector(".profile_edit_content") || document.body;
   editor.prepend(area);
 
@@ -70,13 +66,13 @@
     const slots = [0, 1];
     if (!preview || slots.some(slot =>
       currentPiece(preview, slot) !== selection[slot + 1] && !findSlotControl(preview, purchaseID, slot))) {
-      localizeArtworkNode(status, "slotsUnavailable");
+      setArtworkStatus(status, "slotsUnavailable", {}, "error");
       return;
     }
     autoPlaced = true;
     applying = true;
     updatePicker();
-    localizeArtworkNode(status, "placingPieces");
+    setArtworkStatus(status, "placingPieces", {}, "busy");
     try {
       for (const slot of slots) {
         const id = selection[slot + 1];
@@ -93,9 +89,9 @@
         }
       }
       if (slots.some(slot => currentPiece(getPreview(), slot) !== selection[slot + 1])) throw new Error();
-      localizeArtworkNode(status, "piecesPlaced");
+      setArtworkStatus(status, "piecesPlaced", {}, "success");
     } catch {
-      localizeArtworkNode(status, "placementFailed");
+      setArtworkStatus(status, "placementFailed", {}, "error");
     } finally {
       applying = false;
       updateEditor();
@@ -117,7 +113,7 @@
     const match = location.hash.match(artworkShowcaseHash);
     pair = match && match[1] !== match[2] ? match : undefined;
     autoPlaced = false;
-    localizeArtworkNode(status, "chooseShowcase");
+    setArtworkStatus(status, "chooseShowcase");
     updateEditor();
   }
 

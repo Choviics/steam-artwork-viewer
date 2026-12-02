@@ -3,28 +3,22 @@
   const input = document.querySelector('form input[type="file"]');
   if (!input?.form) return;
   const form = input.form;
-  const status = document.createElement("p");
-  status.setAttribute("role", "status");
-  const label = document.createElement("label");
-  const modeLabel = document.createElement("span");
-  localizeArtworkNode(modeLabel, "longType");
+  const status = makeArtworkStatus();
   const mode = document.createElement("select");
   for (const [key, value] of [["artworkMode", "artwork"], ["screenshotMode", "screenshot"]]) {
     const option = new Option("", value);
     localizeArtworkNode(option, key);
     mode.add(option);
   }
-  label.append(modeLabel, " ", mode);
-  const toggleLong = document.createElement("button");
-  toggleLong.type = "button";
+  const label = makeArtworkField("longType", mode);
+  const toggleLong = makeArtworkButton();
   let longEnabled = true;
   const controls = document.createElement("div");
+  controls.className = "sav-panel";
   const actions = document.createElement("div");
-  actions.style.display = "flex";
-  actions.style.flexWrap = "wrap";
-  actions.style.alignItems = "center";
-  actions.style.gap = "8px";
+  actions.className = "sav-row";
   const help = document.createElement("p");
+  help.className = "sav-hint";
   localizeArtworkNode(help, "showcaseHelp", {
     left: artworkLeftWidth, right: artworkRightWidth, featured: artworkFeaturedWidth, level: artworkShowcaseLevel
   });
@@ -33,14 +27,12 @@
   input.parentElement.prepend(controls);
   const title = form.querySelector('input[name="title"], input#title');
   if (title) {
-    const blankTitle = document.createElement("button");
-    blankTitle.type = "button";
-    localizeArtworkNode(blankTitle, "invisibleTitle");
+    const blankTitle = makeArtworkButton("invisibleTitle");
     blankTitle.addEventListener("click", () => {
       title.value = artworkInvisibleTitle;
       title.dispatchEvent(new Event("input", { bubbles: true }));
       title.dispatchEvent(new Event("change", { bubbles: true }));
-      localizeArtworkNode(status, "titleApplied");
+      setArtworkStatus(status, "titleApplied", {}, "success");
     });
     actions.append(blankTitle);
   }
@@ -48,7 +40,7 @@
   function updateLongMode() {
     localizeArtworkNode(toggleLong, longEnabled ? "removeLong" : "enableLong");
     mode.disabled = !longEnabled;
-    localizeArtworkNode(status, longEnabled ? "longOn" : "longOff");
+    setArtworkStatus(status, longEnabled ? "longOn" : "longOff");
   }
   updateLongMode();
 
@@ -69,7 +61,7 @@
 
   if (!match) return;
   const side = () => artworkText(match[2] === "0" ? "leftSide" : "rightSide");
-  localizeArtworkNode(status, "preparingPiece", { side });
+  setArtworkStatus(status, "preparingPiece", { side }, "busy");
 
   async function attach() {
     if (input.disabled) throw new Error(artworkText("fileInputDisabled"));
@@ -85,10 +77,10 @@
     input.files = transfer.files;
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
-    localizeArtworkNode(status, "selectedPiece", { side, mode: () => artworkText(longEnabled ? "longOn" : "longOff") });
+    setArtworkStatus(status, "selectedPiece", { side, mode: () => artworkText(longEnabled ? "longOn" : "longOff") }, "success");
   }
 
   attach().catch(error => {
-    localizeArtworkNode(status, "attachFailed", { error: error.message });
+    setArtworkStatus(status, "attachFailed", { error: error.message }, "error");
   });
 })();
