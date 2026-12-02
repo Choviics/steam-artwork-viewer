@@ -1,35 +1,205 @@
-.sav-launch { position: fixed; right: 20px; bottom: 20px; z-index: 10000; }
-.sav-launch, .sav-dialog button, .sav-dialog select, .sav-showcase-transfer :is(button, select) {
-  font: inherit;
-  color: #edf5fb;
-  background: #25465e;
-  border: 1px solid #6386a0;
-  border-radius: 5px;
-  padding: 8px 12px;
+:is(.sav-launch, .sav-dialog, .sav-showcase-transfer, .sav-panel) {
+  --sav-bg: #1b2838;
+  --sav-surface: #213246;
+  --sav-raised: #2a475e;
+  --sav-hover: #35607f;
+  --sav-border: #3a5a76;
+  --sav-text: #e6eef5;
+  --sav-muted: #9fb3c5;
+  --sav-accent: #66c0f4;
+  --sav-success: #a4d007;
+  --sav-error: #ff8a80;
+  font: 14px/1.45 "Motiva Sans", system-ui, sans-serif;
+  color: var(--sav-text);
+  box-sizing: border-box;
 }
-.sav-showcase-transfer { padding: 12px; margin-bottom: 12px; background: #142432; color: #edf5fb; }
-.sav-showcase-transfer > :is(button, select) + :is(button, select) { margin-left: 8px; }
-.sav-launch, .sav-dialog button { cursor: pointer; }
-.sav-selection { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.sav-selection span { padding: 4px 8px; background: #25465e; border-radius: 5px; }
+
+/* Floating launcher */
+.sav-launch {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 10000;
+  padding: 10px 18px;
+  font-weight: 600;
+  background: linear-gradient(135deg, var(--sav-raised), var(--sav-bg));
+  border: 1px solid var(--sav-border);
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 45%);
+  cursor: pointer;
+  transition: border-color .15s, transform .15s;
+}
+.sav-launch:hover { border-color: var(--sav-accent); transform: translateY(-1px); }
+.sav-launch:focus-visible { outline: 2px solid var(--sav-accent); outline-offset: 3px; }
+
+/* Controls */
+:is(.sav-dialog, .sav-showcase-transfer, .sav-panel) :is(button, select, .sav-secondary) {
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 6px 12px;
+  font: inherit;
+  color: var(--sav-text);
+  background: var(--sav-raised);
+  border: 1px solid var(--sav-border);
+  border-radius: 4px;
+}
+:is(.sav-dialog, .sav-showcase-transfer, .sav-panel) :is(button, .sav-secondary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+:is(.sav-dialog, .sav-showcase-transfer, .sav-panel) :is(button, .sav-secondary):hover:not(:disabled) {
+  background: var(--sav-hover);
+  border-color: var(--sav-accent);
+}
+:is(.sav-dialog, .sav-showcase-transfer, .sav-panel) .sav-primary {
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(#75b022, #588a1b);
+  border-color: #8bc53f;
+}
+:is(.sav-dialog, .sav-showcase-transfer, .sav-panel) .sav-primary:hover:not(:disabled) {
+  background: linear-gradient(#8ed629, #6aa621);
+  border-color: #b5e655;
+}
+:is(.sav-dialog, .sav-showcase-transfer, .sav-panel) :is(button, select, .sav-secondary, input):focus-visible {
+  outline: 2px solid var(--sav-accent);
+  outline-offset: 2px;
+}
+:is(.sav-dialog, .sav-showcase-transfer, .sav-panel) :is(button, select):disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+:is(.sav-dialog, .sav-showcase-transfer, .sav-panel) [hidden] { display: none !important; }
+
+.sav-field { display: grid; gap: 4px; flex: 1 1 220px; min-width: 0; }
+.sav-field > span {
+  font-size: 12px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--sav-muted);
+}
+.sav-field select { width: 100%; }
+.sav-hint { margin: 0; color: var(--sav-muted); }
+
+/* Status messages */
+.sav-status {
+  margin: 0;
+  padding: 8px 12px;
+  background: rgb(102 192 244 / 8%);
+  border-left: 3px solid var(--sav-accent);
+  border-radius: 4px;
+}
+.sav-status:empty { display: none; }
+.sav-status[data-tone="success"] { background: rgb(164 208 7 / 10%); border-color: var(--sav-success); }
+.sav-status[data-tone="error"] { background: rgb(255 138 128 / 10%); border-color: var(--sav-error); }
+.sav-status[data-tone="busy"]::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 2px solid var(--sav-accent);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: sav-spin .8s linear infinite;
+}
+@keyframes sav-spin { to { transform: rotate(1turn); } }
+
+/* Dialogs */
 .sav-dialog {
-  width: min(1100px, 90vw);
+  width: min(1100px, 92vw);
   max-height: 88vh;
-  color: #edf5fb;
-  background: #142432;
-  border: 1px solid #6386a0;
+  padding: 0;
+  overflow: auto;
+  background: var(--sav-bg);
+  border: 1px solid var(--sav-border);
   border-radius: 8px;
-  padding: 20px;
-  font: 15px system-ui, sans-serif;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 60%);
 }
 .sav-dialog::backdrop { background: rgb(0 0 0 / 75%); }
-.sav-dialog form { display: flex; flex-wrap: wrap; gap: 8px; }
-.sav-dialog select { max-width: min(32ch, 100%); }
+.sav-body { display: grid; gap: 14px; padding: 16px 20px 20px; }
+.sav-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--sav-border);
+}
+.sav-header h2 { margin: 0 auto 0 0; font-size: 18px; font-weight: 600; color: #fff; }
+.sav-dialog .sav-close {
+  width: 34px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+  background: transparent;
+  border-color: transparent;
+}
+.sav-pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.sav-selection { display: flex; flex-wrap: wrap; gap: 8px; }
+.sav-selection span {
+  padding: 3px 10px;
+  font-size: 13px;
+  color: var(--sav-muted);
+  background: var(--sav-surface);
+  border: 1px solid var(--sav-border);
+  border-radius: 999px;
+}
+.sav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sav-border);
+}
+.sav-actions > :first-child:not(.sav-primary) { margin-right: auto; }
+
 .sav-images { display: flex; align-items: flex-start; overflow: auto; }
+.sav-images:not(:has(> :not([hidden]))) { display: none; }
 .sav-images :is(img, canvas) { flex: none; max-width: none; max-height: none; display: block; }
 .sav-images-pair :is(img, canvas) { flex-shrink: 1; min-width: 0; height: auto; }
-.sav-images img[hidden] { display: none; }
-.sav-preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.sav-preview-controls label { display: grid; gap: 4px; }
-.sav-preview-controls a { color: #b8ddff; text-decoration: underline; }
-.sav-preview-controls [hidden] { display: none; }
+
+/* File drop zone */
+.sav-drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 28px 16px;
+  text-align: center;
+  background: var(--sav-surface);
+  border: 2px dashed var(--sav-border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.sav-drop:hover, .sav-drop-active { background: #26405a; border-color: var(--sav-accent); }
+.sav-drop:focus-within { outline: 2px solid var(--sav-accent); outline-offset: 2px; }
+.sav-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sav-drop strong { font-size: 15px; color: #fff; }
+.sav-drop span { font-size: 13px; color: var(--sav-muted); overflow-wrap: anywhere; }
+.sav-progress { width: 100%; height: 6px; accent-color: var(--sav-accent); }
+
+/* Panels injected into Steam pages */
+.sav-showcase-transfer, .sav-panel {
+  padding: 14px;
+  margin-bottom: 12px;
+  background: var(--sav-bg);
+  border: 1px solid var(--sav-border);
+  border-radius: 6px;
+}
+.sav-showcase-transfer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.sav-showcase-transfer[hidden] { display: none; }
+.sav-showcase-transfer .sav-status { flex-basis: 100%; }
+.sav-panel { display: grid; gap: 10px; }
+.sav-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sav-status[data-tone="busy"]::before { animation: none; }
+  .sav-launch, .sav-drop, :is(.sav-dialog, .sav-showcase-transfer, .sav-panel) button { transition: none; }
+}

@@ -12,7 +12,8 @@
 - Split a PNG, JPG, or GIF into two pieces for the standard Artwork Showcase and download them as a ZIP.
 - Open Steam's upload forms with the pieces attached, enable long artwork mode, or apply an invisible title.
 - Pick two posts from your gallery and place them in a showcase of your choice in the Steam profile editor.
-- Switch between English and Spanish from the viewer.
+- Follow a step-by-step guide by clicking the extension icon in the Chrome toolbar.
+- Switch between English and Spanish from the viewer or the guide.
 
 ## Install in Chrome
 
@@ -23,9 +24,11 @@
 
 ## How to use
 
+Click the extension icon in the Chrome toolbar for an interactive guide. It walks through each step and opens the right Steam page for you.
+
 ### Preview artwork
 
-Open a Steam Community profile with an Artwork Showcase or open an individual artwork post. Click **View artwork**, select the left piece, and select the right piece if one is available. The viewer displays both pieces together.
+Open your artwork gallery on Steam Community or an individual artwork post. Click **View artwork**, select the left piece, and select the right piece if one is available. The viewer displays both pieces together.
 
 ### Create and upload the pieces
 
@@ -47,14 +50,14 @@ The **Featured Artwork Showcase** uses a single **630 px** wide piece. The two-p
 
 | Issue | What to do |
 | --- | --- |
-| **View artwork** is missing | Refresh the tab after installing the extension and try a profile with an Artwork Showcase or an individual artwork post. |
+| **View artwork** is missing | Refresh the tab after installing the extension and try an artwork gallery or an individual artwork post. |
 | Steam does not show the center and side slots | Select or add a standard Artwork Showcase in your profile editor and try placing the pieces again. |
 | An upload form does not attach a piece | Reopen the forms from the viewer. You can also extract the ZIP and attach the files manually. |
 | Steam rate-limits gallery requests | Wait for the time shown in the viewer before reloading the gallery. |
 
 ## Privacy and permissions
 
-The extension processes the images you select in your browser. If you choose to upload them, it attaches them to Steam's forms so you can review and submit them. The extension reads Steam Community posts and accesses Steam's image domains (`steamusercontent.com` and `steamuserimages-a.akamaihd.net`) to load artwork. It stores your language preference in Steam Community's local storage.
+The extension processes the images you select in your browser. If you choose to upload them, it attaches them to Steam's forms so you can review and submit them. The extension reads Steam Community posts and accesses Steam's image domains (`steamusercontent.com` and `steamuserimages-a.akamaihd.net`) to load artwork. It stores your language preference in the extension's local storage and in Steam Community's local storage.
 
 ## Development
 

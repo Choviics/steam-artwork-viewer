@@ -40,10 +40,41 @@ async function readArtworkGif(value) {
   if (url.protocol !== "https:" || url.port || url.username || url.password ||
       !/(^|\.)steamusercontent\.com$|^steamuserimages-a\.akamaihd\.net$/.test(url.hostname)) return null;
   const response = await fetch(url, { credentials: "omit", redirect: "error" });
-  if (!response.ok) return null;
-  const blob = await response.blob();
-  if (await blob.slice(0, 3).text() !== "GIF") return null;
-  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (!response.ok || !response.body) return null;
+  // Stop as soon as the signature shows the image is not a GIF.
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  let checked = false;
+  for (let read = await reader.read(); !read.done; read = await reader.read()) {
+    chunks.push(read.value);
+    size += read.value.length;
+    if (!checked && size >= 3) {
+      const head = joinArtworkChunks(chunks, size);
+      if (head[0] !== 0x47 || head[1] !== 0x49 || head[2] !== 0x46) { // "GIF"
+        await reader.cancel();
+        return null;
+      }
+      chunks.splice(0, chunks.length, head);
+      checked = true;
+    }
+  }
+  return checked ? encodeArtworkBase64(joinArtworkChunks(chunks, size)) : null;
+}
+
+function joinArtworkChunks(chunks, size) {
+  if (chunks.length === 1) return chunks[0];
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
+}
+
+function encodeArtworkBase64(bytes) {
+  if (bytes.toBase64) return bytes.toBase64();
   let binary = "";
   for (let offset = 0; offset < bytes.length; offset += 32768) {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + 32768));
